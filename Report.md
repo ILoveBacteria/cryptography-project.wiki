@@ -96,6 +96,68 @@ overload
 
 #### 1. `round` function
 
+این تابع 4 زیر بلوک 16بیتی و 6 زیرکلید 16بیتی ورودی می‌گیرد و عملیات‌های لازم را انجام می‌دهد. در نهایت 4 بلوک 16بیتی خروجی می‌دهد. 
+در این تابع اپراتورهای ریاضی بین دو شی 
+`Block`
+اورلود شده‌اند.
+
 #### 2. `final_round` function
 
+این تابع 4 زیر بلوک 16بیتی و 4 زیرکلید 16بیتی ورودی می‌گیرد و عملیات‌های لازم را انجام می‌دهد.
+
 #### 3. `MMA` class
+
+این کلاس اصلی الگوریتم رمزنگاری ما است. 
+
+##### کانستراکتور
+
+</div>
+
+```python
+def __init__(self, plain_text:bytes, key:bytes) -> None:
+        if len(key) != 16:
+            raise ValueError('Key must be 16 bytes long')
+        if (w := len(plain_text) % 8) != 0:
+            zero_padding = bytearray(8 - w)
+            plain_text += zero_padding
+        self.plain_text = Block(plain_text)
+        self.key = Block(key)
+        self.sub_keys = self.generate_sub_keys(Block(key))
+```
+
+<div dir="rtl">
+
+1. کانستراکتور این کلاس متن پیام و کلید را به صورت بایت ورودی می‌گیرد. 
+2. ابتدا مطمئن می‌شود که کلید 128بیتی باشد و سپس ادامه می‌دهد.
+3. چون ما با بلوک‌های 64بیتی سر و کار داریم، اگر سایز متن پیام داده شده، مضربی از 64بیت (8بایت) نبود، به آخر آن بیت `0` اضافه می‌کند تا سایز متن مضربی از 8بایت شود.
+4. در آخر 52 زیرکلید‌ را به کمک متد دیگری تولید می‌کند
+
+##### `generate_sub_keys` method
+
+</div>
+
+```python
+def generate_sub_keys(self, key:Block) -> list[Block]:
+        sub_keys = []
+        while len(sub_keys) < 52:
+            sub_keys.extend(list(key.break_into_sub_blocks(2)))
+            key <<= 25
+        return sub_keys[:52]
+```
+
+<div dir="rtl">
+
+در این متد 52 زیرکلید ساخته می‌شود. در یک حلقه هر بار کلید را به زیر بلوک‌های 2بایتی = 16بیتی تقسیم می‌کند و 25بار به سمت چپ شیفت می‌دهد.
+تا زمانی که لیست زیرکلید کامل نشده باشد این کار را انجام می‌دهد.
+
+##### `_encrypt_block` method
+
+</div>
+
+```python
+ def _encrypt_block(self, block_64:Block) -> Block:
+        sub_block_16 = tuple(block_64.break_into_sub_blocks(2))
+        for i in range(8):
+            sub_block_16 = round(sub_block_16, self.sub_keys[i * 6:i * 6 + 6])
+        return Block.join(final_round(sub_block_16, self.sub_keys[48:]))
+```
