@@ -149,6 +149,7 @@ def generate_sub_keys(self, key:Block) -> list[Block]:
 
 در این متد 52 زیرکلید ساخته می‌شود. در یک حلقه هر بار کلید را به زیر بلوک‌های 2بایتی = 16بیتی تقسیم می‌کند و 25بار به سمت چپ شیفت می‌دهد.
 تا زمانی که لیست زیرکلید کامل نشده باشد این کار را انجام می‌دهد.
+در اینجا اپراتور `<<` اورلود شده است.
 
 ##### `_encrypt_block` method
 
@@ -161,3 +162,78 @@ def generate_sub_keys(self, key:Block) -> list[Block]:
             sub_block_16 = round(sub_block_16, self.sub_keys[i * 6:i * 6 + 6])
         return Block.join(final_round(sub_block_16, self.sub_keys[48:]))
 ```
+
+<div dir="rtl">
+
+در این متد یک بلوک 64بیتی ورودی گرفته می‌شود. ابتدا این بلوک به 4 زیر بلوک 16بیتی تقسیم می‌شود و سپس در یک حلقه 8 دور الگوریتم رمزنگاری با اجرا شدن تابع 
+`round` 
+اجرا می‌شود.
+پس از خارج شدن از حلقه دور آخر اجرا می‌شود و یک بلوک رمز شده 64بیتی خروجی داده می‌شود.
+
+##### `encrypt` method
+
+</div>
+
+```python
+def encrypt(self) -> bytes:
+    cipher_text = b''
+    for block_64 in self.plain_text.break_into_sub_blocks(8):
+        cipher_block = self._encrypt_block(block_64)
+        cipher_text += cipher_block.data
+    return cipher_text
+```
+
+<div dir="rtl">
+
+این متد رمزنگاری ساده بدون مود است. در این متد، بلوک متن اصلی به زیر بلوک‌های 64بیتی = 8بایتی تقسیم می‌شود و یکی یکی هر کدام از زیر بلوک‌ها به کمک متد 
+`_encrypt_block` 
+رمز می‌شود.
+
+##### `CBC_encrypt` method
+
+</div>
+
+```python
+def CBC_encrypt(self) -> bytes:
+    cipher_text = b''
+    last_cipher_block = Block(b'\x00' * 8)
+    for block_64 in self.plain_text.break_into_sub_blocks(8):
+        block_64 = block_64 ^ last_cipher_block
+        last_cipher_block = self._encrypt_block(block_64)
+        cipher_text += last_cipher_block.data
+    return
+```
+
+<div dir="rtl">
+
+این متد مود 
+`CBC` 
+را اجرا می‌کند.
+این مود این گونه عمل می‌کند که قبل از آن که بلوک پیام را رمز کند، آن را با بلوک پیام رمز شده قبلی 
+`xor` 
+می‌کند.
+
+
+
+##### `CTR_encrypt` method
+
+</div>
+
+```python
+def CTR_encrypt(self) -> bytes:
+    cipher_text = b''
+    for counter, block_64 in enumerate(self.plain_text.break_into_sub_blocks(8)):
+        cipher_counter = self._encrypt_block(Block(counter.to_bytes(8, 'big')))
+        cipher_block = block_64 ^ cipher_counter
+        cipher_text += cipher_block.data
+    return cipher_text
+```
+
+<div dir="rtl">
+
+در این متد مود شمارنده پیاده‌سازی شده است. در این مود یک عدد 64بیتی با شروع از 0 در نظر گرفته می‌شود و در هر دور یکی اضافه می‌شود. 
+این عدد ابتدا رمز می‌شود و رمز شده‌ی این عدد با بلوک پیام 
+`xor` 
+می‌شود که در نهایت بلوک رمز شده را می‌سازد.
+
+</div>
