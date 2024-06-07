@@ -1,1 +1,233 @@
-s
+<div dir="rtl">
+
+# گزارش پروژه درس مبانی رمزنگاری
+
+در این پروژه یک تابع چکیده‌ساز ساخته شده است.
+
+## توضیحات کد
+
+### `utils.py` module
+
+در این قسمت توابع و کلاس‌هایی پیاده‌‌سازی شده‌اند. توابع ذکر شده در پایین برای اورلود کردن اپراتورها ساخته شده‌اند.
+
+#### 1. `add` function
+
+</div>
+
+```python
+def add(d1:bytes, d2:bytes) -> bytes:
+    if len(d1) != len(d2):
+        raise ValueError('Two data must be the same size!')
+    addition_modulo = 2 ** 32
+    return ((int.from_bytes(d1, 'big') + int.from_bytes(d2, 'big')) % addition_modulo).to_bytes(len(d1), 'big')
+```
+
+<div dir="rtl">
+
+در این تابع عملیات جمع انجام می‌شود. دو مقدار از نوع بایت ورودی می‌گیرد و با تبدیل کردن آن‌ها به عدد، جمع می‌کند و مود می‌گیرد.
+
+
+#### 2. `xor` function
+
+</div>
+
+```python
+def xor(d1:bytes, d2:bytes) -> bytes:
+    if len(d1) != len(d2):
+        raise ValueError('Two data must be the same size!')
+    return (int.from_bytes(d1, 'big') ^ int.from_bytes(d2, 'big')).to_bytes(len(d1), 'big')
+```
+
+<div dir="rtl">
+
+
+در این تابع عملیات 
+xor 
+انجام می‌شود. دو مقدار از نوع بایت ورودی می‌گیرد و با تبدیل کردن آن‌ها به عدد، 
+xor 
+می‌کند.
+
+به طریق مشابه برای عملیات بیتی دو تابع `and_bit` و `or_bit` ساخته شده است.
+
+#### 3. `right_shift` function
+
+```python
+def right_shift(d:bytes, n:int) -> bytes:
+    d_int = int.from_bytes(d, 'big')
+    return (d_int >> n).to_bytes(len(d), 'big')
+```
+
+در این تابع عملیات شیفت به راست انجام می‌شود.
+
+#### 4. `Block` class
+
+شی‌های ساخته شده از این کلاس نشان دهنده یک بلوک دیتا هستند. از این بلوک دیتا برای نشان دادن کلید، متن پیام و متن‌های رمز شده استفاده می‌شود.
+برای این کلاس برخی از اپراتورها 
+overload 
+شده‌اند تا کار عملیات ریاضی بین دو بلوک ساده‌تر شود.
+
+##### `join` method
+
+زمانی که زیر بلوک‌های 4تایی 16 بیتی از تابع 
+`round` 
+خارج شوند، به کمک این متد می‌توان این 4 زیر بلوک را یکی کرد و به یک بلوک 64بیتی تبدیل کرد.
+
+#### 5. `S_Box` class
+
+هر شی این کلاس بیانگر یک 
+S-Box 
+است. 
+
+این کلاس یک ماتریس به عنوان 
+S-Box 
+نگه می‌دارد. یک متد به نام 
+`substitute` 
+دارد که دیتایی را ورودی می‌گیرد و آن را تبدیل به یک داده 32 بیتی می‌کند.
+
+نحوه تبدیل به این صورت است که بیت 0 و 6 و 7 برای انتخاب ستون و بقیه بیت‌ها برای انتخاب سطر استفاده می‌شود.
+
+### `algorithm.py` module
+
+#### 1. `round` function
+
+این تابع 4 زیر بلوک 16بیتی و 6 زیرکلید 16بیتی ورودی می‌گیرد و عملیات‌های لازم را انجام می‌دهد. در نهایت 4 بلوک 16بیتی خروجی می‌دهد. 
+در این تابع اپراتورهای ریاضی بین دو شی 
+`Block`
+اورلود شده‌اند.
+
+#### 2. `final_round` function
+
+این تابع 4 زیر بلوک 16بیتی و 4 زیرکلید 16بیتی ورودی می‌گیرد و عملیات‌های لازم را انجام می‌دهد.
+
+#### 3. `MMA` class
+
+این کلاس اصلی الگوریتم رمزنگاری ما است. 
+
+##### کانستراکتور
+
+</div>
+
+```python
+def __init__(self, plain_text:bytes, key:bytes) -> None:
+        if len(key) != 16:
+            raise ValueError('Key must be 16 bytes long')
+        if (w := len(plain_text) % 8) != 0:
+            zero_padding = bytearray(8 - w)
+            plain_text += zero_padding
+        self.plain_text = Block(plain_text)
+        self.key = Block(key)
+        self.sub_keys = self.generate_sub_keys(Block(key))
+```
+
+<div dir="rtl">
+
+1. کانستراکتور این کلاس متن پیام و کلید را به صورت بایت ورودی می‌گیرد. 
+2. ابتدا مطمئن می‌شود که کلید 128بیتی باشد و سپس ادامه می‌دهد.
+3. چون ما با بلوک‌های 64بیتی سر و کار داریم، اگر سایز متن پیام داده شده، مضربی از 64بیت (8بایت) نبود، به آخر آن بیت `0` اضافه می‌کند تا سایز متن مضربی از 8بایت شود.
+4. در آخر 52 زیرکلید‌ را به کمک متد دیگری تولید می‌کند
+
+##### `generate_sub_keys` method
+
+</div>
+
+```python
+def generate_sub_keys(self, key:Block) -> list[Block]:
+        sub_keys = []
+        while len(sub_keys) < 52:
+            sub_keys.extend(list(key.break_into_sub_blocks(2)))
+            key <<= 25
+        return sub_keys[:52]
+```
+
+<div dir="rtl">
+
+در این متد 52 زیرکلید ساخته می‌شود. در یک حلقه هر بار کلید را به زیر بلوک‌های 2بایتی = 16بیتی تقسیم می‌کند و 25بار به سمت چپ شیفت می‌دهد.
+تا زمانی که لیست زیرکلید کامل نشده باشد این کار را انجام می‌دهد.
+در اینجا اپراتور `<<` اورلود شده است.
+
+##### `_encrypt_block` method
+
+</div>
+
+```python
+ def _encrypt_block(self, block_64:Block) -> Block:
+        sub_block_16 = tuple(block_64.break_into_sub_blocks(2))
+        for i in range(8):
+            sub_block_16 = round(sub_block_16, self.sub_keys[i * 6:i * 6 + 6])
+        return Block.join(final_round(sub_block_16, self.sub_keys[48:]))
+```
+
+<div dir="rtl">
+
+در این متد یک بلوک 64بیتی ورودی گرفته می‌شود. ابتدا این بلوک به 4 زیر بلوک 16بیتی تقسیم می‌شود و سپس در یک حلقه 8 دور الگوریتم رمزنگاری با اجرا شدن تابع 
+`round` 
+اجرا می‌شود.
+پس از خارج شدن از حلقه دور آخر اجرا می‌شود و یک بلوک رمز شده 64بیتی خروجی داده می‌شود.
+
+##### `encrypt` method
+
+</div>
+
+```python
+def encrypt(self) -> bytes:
+    cipher_text = b''
+    for block_64 in self.plain_text.break_into_sub_blocks(8):
+        cipher_block = self._encrypt_block(block_64)
+        cipher_text += cipher_block.data
+    return cipher_text
+```
+
+<div dir="rtl">
+
+این متد رمزنگاری ساده بدون مود است. در این متد، بلوک متن اصلی به زیر بلوک‌های 64بیتی = 8بایتی تقسیم می‌شود و یکی یکی هر کدام از زیر بلوک‌ها به کمک متد 
+`_encrypt_block` 
+رمز می‌شود.
+
+##### `CBC_encrypt` method
+
+</div>
+
+```python
+def CBC_encrypt(self) -> bytes:
+    cipher_text = b''
+    last_cipher_block = Block(b'\x00' * 8)
+    for block_64 in self.plain_text.break_into_sub_blocks(8):
+        block_64 = block_64 ^ last_cipher_block
+        last_cipher_block = self._encrypt_block(block_64)
+        cipher_text += last_cipher_block.data
+    return
+```
+
+<div dir="rtl">
+
+این متد مود 
+`CBC` 
+را اجرا می‌کند.
+این مود این گونه عمل می‌کند که قبل از آن که بلوک پیام را رمز کند، آن را با بلوک پیام رمز شده قبلی 
+`xor` 
+می‌کند.
+
+
+
+##### `CTR_encrypt` method
+
+</div>
+
+```python
+def CTR_encrypt(self) -> bytes:
+    cipher_text = b''
+    for counter, block_64 in enumerate(self.plain_text.break_into_sub_blocks(8)):
+        cipher_counter = self._encrypt_block(Block(counter.to_bytes(8, 'big')))
+        cipher_block = block_64 ^ cipher_counter
+        cipher_text += cipher_block.data
+    return cipher_text
+```
+
+<div dir="rtl">
+
+در این متد مود شمارنده پیاده‌سازی شده است. در این مود یک عدد 64بیتی با شروع از 0 در نظر گرفته می‌شود و در هر دور یکی اضافه می‌شود. 
+این عدد ابتدا رمز می‌شود و رمز شده‌ی این عدد با بلوک پیام 
+`xor` 
+می‌شود که در نهایت بلوک رمز شده را می‌سازد.
+
+</div>
