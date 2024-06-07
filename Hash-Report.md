@@ -49,6 +49,8 @@ xor
 
 به طریق مشابه برای عملیات بیتی دو تابع `and_bit` و `or_bit` ساخته شده است.
 
+</div>
+
 #### 3. `right_shift` function
 
 ```python
@@ -56,6 +58,8 @@ def right_shift(d:bytes, n:int) -> bytes:
     d_int = int.from_bytes(d, 'big')
     return (d_int >> n).to_bytes(len(d), 'big')
 ```
+
+<div dir="rtl">
 
 در این تابع عملیات شیفت به راست انجام می‌شود.
 
